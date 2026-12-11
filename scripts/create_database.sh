@@ -398,7 +398,7 @@ log_success "Conexão com o servidor estabelecida com sucesso!"
 # 2. Verificar se template existe no servidor de template
 log "🔍 Verificando se template existe no $TEMPLATE_SERVER_NAME: $TEMPLATE_DB"
 if ! run_psql_template_safe psql -h "$TEMPLATE_HOST" -p "$TEMPLATE_PORT" -U "${TEMPLATE_DB_USER:-$DB_USER}" -d "$TEMPLATE_DB" -c "SELECT 1;" &>/dev/null; then
-    log_error "Template '$TEMPLATE_DB' não encontrado ou sem acesso em $TEMPLATE_HOST:$TEMPLATE_PORT ($TEMPLATE_SERVER_NAME, usuário: $DB_USER)"
+    log_error "Template '$TEMPLATE_DB' não encontrado ou sem acesso em $TEMPLATE_HOST:$TEMPLATE_PORT ($TEMPLATE_SERVER_NAME, usuário: ${TEMPLATE_DB_USER:-$DB_USER})"
     exit 1
 fi
 log_success "Template $TEMPLATE_DB encontrado no $TEMPLATE_SERVER_NAME!"

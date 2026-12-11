@@ -501,6 +501,13 @@ Razao Social: MAGNUS - FILIAL RJ\'></textarea>"""
                             serverName : 'OCI-DB-IMP',
                             user       : 'ociadm',
                             password   : 'Mobi!sfor#2027%'
+                        ],
+                        // Template do PLN fica no próprio oci-db-03 (mesma senha do oci-db-02)
+                        'oci-db-03': [
+                            host       : '204.216.173.193',
+                            serverName : 'OCI-DB-03',
+                            user       : 'ociadm',
+                            password   : 'T8q#6m%74dZj'
                         ]
                     ]
                     def templateConfig = templateConfigMap.get(params.SERVIDOR.toLowerCase(), [:])
