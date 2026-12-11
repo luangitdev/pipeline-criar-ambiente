@@ -119,7 +119,7 @@ Razao Social: MAGNUS - FILIAL RJ\'></textarea>"""
                         ],
                         [$class: 'DynamicReferenceParameter',
                             choiceType: 'ET_FORMATTED_HTML',
-                            description: 'Versão alvo do banco (ex: PTF → 15.13.1.0-1 | PLN → 9.0.1.1-14). Independe da versão da app',
+                            description: 'Versão alvo do banco (ex: PTF → 15.13.1.0-1 | PLN → 9.0.1.1-14; PLN com major ≥ 10 usa N.N.N.N, ex.: 10.24.0.0). Independe da versão da app',
                             name: 'VERSAO_BANCO',
                             omitValueField: false,
                             referencedParameters: 'TIPO_AMBIENTE',
@@ -429,14 +429,20 @@ Razao Social: MAGNUS - FILIAL RJ\'></textarea>"""
                         def normalizeVersion = { String versionValue ->
                             def matcher = (versionValue =~ /^(\d+)\.(\d+)\.(\d+)\.(\d+)-(\d+)$/)
                             if (!matcher.matches()) {
-                                error("❌ VERSAO_BANCO inválida: '${versionValue}'. Use N.N.N.N-N.")
+                                // Padrão novo (major >= 10): N.N.N.N, sem sufixo de build
+                                if (params.TIPO_AMBIENTE == 'PLN') {
+                                    matcher = (versionValue =~ /^([1-9]\d+)\.(\d+)\.(\d+)\.(\d+)()$/)
+                                }
+                            }
+                            if (!matcher.matches()) {
+                                error("❌ VERSAO_BANCO inválida: '${versionValue}'. Use N.N.N.N-N (ou N.N.N.N para PLN com major >= 10).")
                             }
                             return [
                                 matcher[0][1].toInteger(),
                                 matcher[0][2].toInteger(),
                                 matcher[0][3].toInteger(),
                                 matcher[0][4].toInteger(),
-                                matcher[0][5].toInteger()
+                                matcher[0][5] ? matcher[0][5].toInteger() : 0
                             ]
                         }
 
@@ -513,7 +519,7 @@ Razao Social: MAGNUS - FILIAL RJ\'></textarea>"""
                         echo "✅ Deploy Target resolvido: ${env.DEPLOY_SERVER_NAME} (${env.DEPLOY_SERVER_IP})"
                         echo "✅ Repositório da aplicação: ${env.APP_REPO_URL} [branch: ${env.APP_REPO_BRANCH}]"
                         echo "✅ Versão efetiva da aplicação: ${env.APP_VERSION_RESOLVED}"
-                        if (env.APP_VERSION_RESOLVED ==~ /^v?\.?([1-9]\d+)\.\d+\.\d+$/) {
+                        if (params.TIPO_AMBIENTE == 'PLN' && env.APP_VERSION_RESOLVED ==~ /^v?\.?([1-9]\d+)\.\d+\.\d+$/) {
                             echo "ℹ️ Padrão de versão da app: N.N.N (${env.APP_VERSION_RESOLVED})"
                         }
                     }

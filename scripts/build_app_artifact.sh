@@ -62,7 +62,7 @@ fi
 
 # N.N.N com major <= 9 é formato legado incompleto (o legado exige N.N.N.N-N):
 # falha cedo, antes de clonar o repositório.
-if [[ "$APP_VERSION" =~ ^(v\.?)?([0-9]+)\.[0-9]+\.[0-9]+$ ]] && (( 10#${BASH_REMATCH[2]} <= 9 )); then
+if [[ "${TIPO_AMBIENTE,,}" == "pln" && "$APP_VERSION" =~ ^(v\.?)?([0-9]+)\.[0-9]+\.[0-9]+$ ]] && (( 10#${BASH_REMATCH[2]} <= 9 )); then
     log_error "❌ Versão '${APP_VERSION}' inválida: versões com major <= 9 pertencem ao padrão legado (N.N.N.N-N, ex.: 9.0.1.1-31). O padrão N.N.N só vale para major >= 10 (ex.: 10.24.0)."
     exit 1
 fi
@@ -118,9 +118,9 @@ normalize_version() {
 }
 
 # Padrão novo de versão da aplicação: N.N.N com major >= 10, prefixo "v" ou "v."
-# opcional. O formato legado (N.N.N.N-N, major <= 9) NÃO casa e segue o caminho histórico.
+# opcional, somente PLN. O formato legado (N.N.N.N-N, major <= 9) NÃO casa e segue o caminho histórico.
 is_new_version_format() {
-    [[ "$1" =~ ^(v\.?)?([0-9]+)\.[0-9]+\.[0-9]+$ ]] && (( 10#${BASH_REMATCH[2]} >= 10 ))
+    [[ "${TIPO_AMBIENTE,,}" == "pln" && "$1" =~ ^(v\.?)?([0-9]+)\.[0-9]+\.[0-9]+$ ]] && (( 10#${BASH_REMATCH[2]} >= 10 ))
 }
 
 # ---------------------------------------------------------------------------
@@ -175,7 +175,7 @@ if is_new_version_format "$APP_VERSION"; then
     # 110.24.0, 10.24.01 nem 9.10.24.0. Em duplicidade, vence o commit mais
     # novo (mesma regra do legado).
     # -----------------------------------------------------------------------
-    log "🔍 Buscando versão '${APP_VERSION}' (padrão N.N.N) nos títulos de commits da branch '${REPO_BRANCH}'..."
+    log "🔍 Buscando versão '${APP_VERSION}' (padrão N.N.N) em version.properties/títulos da branch '${REPO_BRANCH}'..."
 
     APP_VERSION_NORM="$(normalize_version "$APP_VERSION")"
     found_source=""
@@ -193,36 +193,37 @@ if is_new_version_format "$APP_VERSION"; then
             | sort -uV || true
     )
 
-    ver_pattern="(?<![0-9])(?<![0-9]\\.)${APP_VERSION_NORM//./\\.}(?![0-9])(?!\\.[0-9])"
-    mapfile -t title_hits < <(
-        git log --no-merges --format="%H %s" origin/"${REPO_BRANCH}" 2>/dev/null \
-            | grep -P "^[0-9a-f]{40} .*${ver_pattern}" | awk '{print $1}' || true
-    )
-
-    if [[ "${#title_hits[@]}" -gt 0 ]]; then
-        found_commit="${title_hits[0]}"
-        found_version="$APP_VERSION_NORM"
-        found_source="commit-title"
-        if [[ "${#title_hits[@]}" -gt 1 ]]; then
-            log_warning "⚠️  Versão '${APP_VERSION}' aparece em ${#title_hits[@]} commits; usando o mais novo (${found_commit:0:12}). Demais: $(printf '%s ' "${title_hits[@]:1}" | cut -c1-200)"
+    # 1) Preferência: application.version em version.properties (minorVersion ignorado).
+    #    Percorre do commit mais novo ao mais antigo; o primeiro match vence.
+    for entry in "${all_commits[@]}"; do
+        commit_hash="${entry%% *}"
+        props_content="$(git show "${commit_hash}:${VERSION_PROPERTIES_PATH}" 2>/dev/null || true)"
+        [[ -z "$props_content" ]] && continue
+        props_version="$(read_application_version_only "$props_content")"
+        if [[ "$props_version" == "$APP_VERSION_NORM" ]]; then
+            found_commit="$commit_hash"
+            found_version="$props_version"
+            found_source="version.properties"
+            break
         fi
-    fi
+    done
 
-    # Fallback: application.version em version.properties (minorVersion ignorado)
+    # 2) Fallback: título do commit, com fronteira exata (sem merges)
     if [[ -z "$found_commit" ]]; then
-        log_warning "⚠️  Versão '${APP_VERSION}' não encontrada nos títulos de commits; tentando localizar via '${VERSION_PROPERTIES_PATH}'..."
-        for entry in "${all_commits[@]}"; do
-            commit_hash="${entry%% *}"
-            props_content="$(git show "${commit_hash}:${VERSION_PROPERTIES_PATH}" 2>/dev/null || true)"
-            [[ -z "$props_content" ]] && continue
-            props_version="$(read_application_version_only "$props_content")"
-            if [[ "$props_version" == "$APP_VERSION_NORM" ]]; then
-                found_commit="$commit_hash"
-                found_version="$props_version"
-                found_source="version.properties"
-                break
+        log_warning "⚠️  Versão '${APP_VERSION}' não encontrada em '${VERSION_PROPERTIES_PATH}'; tentando localizar nos títulos de commits..."
+        ver_pattern="(?<![0-9])(?<![0-9]\\.)${APP_VERSION_NORM//./\\.}(?![0-9])(?!\\.[0-9])"
+        mapfile -t title_hits < <(
+            git log --no-merges --format="%H %s" origin/"${REPO_BRANCH}" 2>/dev/null \
+                | grep -P "^[0-9a-f]{40} .*${ver_pattern}" | awk '{print $1}' || true
+        )
+        if [[ "${#title_hits[@]}" -gt 0 ]]; then
+            found_commit="${title_hits[0]}"
+            found_version="$APP_VERSION_NORM"
+            found_source="commit-title"
+            if [[ "${#title_hits[@]}" -gt 1 ]]; then
+                log_warning "⚠️  Versão '${APP_VERSION}' aparece em ${#title_hits[@]} commits; usando o mais novo (${found_commit:0:12}). Demais: $(printf '%s ' "${title_hits[@]:1}" | cut -c1-200)"
             fi
-        done
+        fi
     fi
 else
 log "🔍 Buscando versão '${APP_VERSION}' nos títulos de commits da branch '${REPO_BRANCH}'..."

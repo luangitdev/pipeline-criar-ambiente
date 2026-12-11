@@ -143,11 +143,18 @@ compare_versions() {
     fi
 }
 
-# Extrai versão no formato N.N.N.N-N de um texto (ex.: nome de arquivo)
+# Extrai versão de um texto (ex.: nome de arquivo). Formatos aceitos:
+#   - N.N.N.N-N  (legado: PTF 15.x e PLN <= 9.x) — prioridade, comportamento inalterado
+#   - N.N.N.N    (novo padrão, somente PLN e major >= 10, ex.: 10.24.0.0)
 extract_version_token() {
     local text="$1"
     if [[ "$text" =~ ([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+-[0-9]+) ]]; then
         echo "${BASH_REMATCH[1]}"
+        return 0
+    fi
+    if [[ "${TIPO_AMBIENTE,,}" == "pln" && "$text" =~ (^|[^0-9.])(([0-9]+)\.[0-9]+\.[0-9]+\.[0-9]+)($|[^0-9.]) ]] \
+        && (( 10#${BASH_REMATCH[3]} >= 10 )); then
+        echo "${BASH_REMATCH[2]}"
         return 0
     fi
     return 1
@@ -286,7 +293,7 @@ configure_db() {
 log "🚀 Criando banco '$NOME_BANCO' [$TIPO_AMBIENTE] em $DB_HOST:$DB_PORT — versão alvo: $VERSAO_BANCO"
 
 if ! normalized_desired_version=$(extract_version_token "$VERSAO_BANCO"); then
-    log_error "Versão de banco inválida: '$VERSAO_BANCO' (esperado formato N.N.N.N-N)"
+    log_error "Versão de banco inválida: '$VERSAO_BANCO' (esperado N.N.N.N-N, ou N.N.N.N para PLN major >= 10)"
     exit 1
 fi
 VERSAO_BANCO="$normalized_desired_version"
