@@ -75,6 +75,22 @@ servers:
     environments: ["ptf"]
     provider: "oci"
 
+  oci-db-03:
+    name: "OCI DB 03"
+    host: "204.216.173.193"
+    description: "Servidor de banco de dados OCI para ambiente PLN"
+    environments: ["pln"]
+    provider: "oci"
+
+  oci-pln-01:
+    name: "OCI PLN 01 Deploy"
+    host: "167.126.41.251"
+    description: "Servidor de deploy OCI para ambiente PLN"
+    environments: ["pln"]
+    ssh_user: "infra"
+    server_type: "deploy"
+    provider: "oci"
+
   oci-ptf-qa:
     name: "OCI PTF QA Deploy"
     host: "134.65.30.12"

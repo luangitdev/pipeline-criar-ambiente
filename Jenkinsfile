@@ -104,7 +104,7 @@ Razao Social: MAGNUS - FILIAL RJ\'></textarea>"""
                                 fallbackScript: [classpath: [], sandbox: true, script: 'return ["GCP01"]'],
                                 script: [classpath: [], sandbox: true, script: '''
                                     if (TIPO_AMBIENTE == "PLN") {
-                                        return ["GCP-PLN", "OCI-DB-QA"]
+                                        return ["GCP-PLN", "OCI-DB-QA", "OCI-DB-03"]
                                     } else {
                                         return ["GCP01", "GCP02", "GCP03", "OCI-DB-IMP", "OCI-DB-QA", "OCI-DB-02"]
                                     }
@@ -181,6 +181,7 @@ Razao Social: MAGNUS - FILIAL RJ\'></textarea>"""
                                     if (TIPO_AMBIENTE == "PLN") {
                                         return [
                                             "OCI-PLN-QA:164.152.198.41",
+                                            "OCI-PLN-01:167.126.41.251",
                                             "PROD-02:34.151.209.238",
                                             "PROD-03:35.199.116.136",
                                             "PROD-04:35.198.30.206",
@@ -477,7 +478,8 @@ Razao Social: MAGNUS - FILIAL RJ\'></textarea>"""
                     def dbInternalHostMap = [
                         'oci-db-qa'  : '10.0.2.143',
                         'oci-db-imp' : '10.0.1.245',
-                        'oci-db-02'  : '10.0.1.21'
+                        'oci-db-02'  : '10.0.1.21',
+                        'oci-db-03'  : '10.0.1.246'
                     ]
                     env.DB_INTERNAL_HOST = dbInternalHostMap.get(params.SERVIDOR.toLowerCase(), env.DB_HOST)
 
@@ -486,6 +488,7 @@ Razao Social: MAGNUS - FILIAL RJ\'></textarea>"""
                         'oci-db-qa'  : [user: 'ociadm', password: 'Mobiis@path#2026'],
                         'oci-db-imp' : [user: 'ociadm', password: 'Mobi!sfor#2027%'],
                         'oci-db-02'  : [user: 'ociadm', password: 'T8q#6m%74dZj'],
+                        'oci-db-03'  : [user: 'ociadm', password: 'T8q#6m%74dZj'],
                     ]
                     def deployDbCreds = deployDbCredsByServer.get(params.SERVIDOR.toLowerCase(), [user: 'pathfinddb', password: 'Find**(path)$DB'])
                     env.DEPLOY_DB_USER     = deployDbCreds.user
@@ -642,7 +645,8 @@ Razao Social: MAGNUS - FILIAL RJ\'></textarea>"""
                         def ociPasswordMap = [
                             'oci-db-qa'  : env.DB_PASSWORD_OCI_DB_QA,
                             'oci-db-imp' : env.DB_PASSWORD_OCI_DB_IMP,
-                            'oci-db-02'  : env.DB_PASSWORD_OCI_DB_02
+                            'oci-db-02'  : env.DB_PASSWORD_OCI_DB_02,
+                            'oci-db-03'  : env.DB_PASSWORD_OCI_DB_02  // mesma senha do oci-db-02
                         ]
                         if (servidorLower.startsWith('oci-')) {
                             if (!ociPasswordMap.containsKey(servidorLower)) {
