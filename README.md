@@ -64,7 +64,7 @@ pipelineCriarAmbiente/
 | `SERVIDOR` | Choice | Servidor de destino | `gcp01`, `gcp02`, `local01` |
 | `NOME_BANCO` | String | Nome do banco | `meu_projeto_teste` |
 | `VERSAO_BANCO` | String | Versão alvo do banco | `15.13.1.0-1` |
-| `VERSAO_APP` | String | Versão/ref da aplicação (tag/branch/commit). Se vazio, usa `VERSAO_BANCO` | `15.13.1.0-1` |
+| `VERSAO_APP` | String | Versão/ref da aplicação (tag/branch/commit, `N.N.N.N-N` legado ou `N.N.N` novo). Se vazio, usa `VERSAO_BANCO` (só padrão antigo; para `N.N.N` informe aqui) | `15.13.1.0-1` ou `10.24.0` |
 | `CRIAR_BANCO` | Boolean | Executar criação BD | `true`/`false` |
 | `DEPLOY_APP` | Boolean | Executar deploy app | `true`/`false` |
 | `SINCRONIZAR_UPDATES_INFRA` | Boolean | Buscar updates SQL no repositório de infraestrutura | `true`/`false` |
